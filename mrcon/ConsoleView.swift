@@ -31,7 +31,6 @@ struct ConsoleView: View {
                 passwordText: $passwordText,
                 passwordError: passwordError,
                 onConnect: connect,
-                onDisconnect: session.disconnect,
                 onReplacePassword: {
                     isReplacingPassword = true
                     passwordText = ""
@@ -59,6 +58,7 @@ struct ConsoleView: View {
             )
         }
         .navigationTitle(profile.name)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
@@ -74,6 +74,7 @@ struct ConsoleView: View {
                     } label: {
                         Label("Disconnect", systemImage: "xmark.circle")
                     }
+                    .tint(.red)
                 }
             }
         }
@@ -172,27 +173,89 @@ private struct ConsoleHeaderView: View {
     @Binding var passwordText: String
     let passwordError: String?
     let onConnect: () -> Void
-    let onDisconnect: () -> Void
     let onReplacePassword: () -> Void
     let onCancelReplacePassword: () -> Void
 
     var body: some View {
+        Group {
+            if isCollapsed {
+                collapsedContent
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else {
+                expandedContent
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .padding(isCollapsed ? 10 : 16)
+        .animation(.snappy(duration: 0.2), value: isCollapsed)
+    }
+
+    private var isCollapsed: Bool {
+        state.isConnected
+    }
+
+    private var collapsedContent: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                serverAddressLabel
+
+                serverKindLabel
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .clipped()
+
+            CompactStatusLabel(state: state)
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(2)
+        }
+        .frame(minHeight: 36)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var serverAddressLabel: some View {
+        Text(verbatim: profile.hostAndPortDisplay)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .allowsTightening(true)
+    }
+
+    private var serverKindLabel: some View {
+        Text(profile.gameKind.displayName)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .allowsTightening(true)
+    }
+
+    private var expandedContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: profile.hostAndPortDisplay)
-                        .font(.headline)
+            expandedConnectionSummary
 
-                    Text(profile.gameKind.displayName)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            expandedConnectionControls
+        }
+    }
 
-                Spacer(minLength: 12)
+    private var expandedConnectionSummary: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: profile.hostAndPortDisplay)
+                    .font(.headline)
 
-                StatusBadge(state: state)
+                Text(profile.gameKind.displayName)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
 
+            Spacer(minLength: 12)
+
+            StatusBadge(state: state)
+        }
+    }
+
+    private var expandedConnectionControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Label("RCON sends credentials and commands as plaintext. Use a trusted network, VPN, or tunnel.", systemImage: "lock.slash")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -230,22 +293,28 @@ private struct ConsoleHeaderView: View {
                     Button("Cancel", action: onCancelReplacePassword)
                         .buttonStyle(.bordered)
                 }
-
-                if state.isConnected {
-                    Button(role: .destructive, action: onDisconnect) {
-                        Label("Disconnect", systemImage: "xmark.circle")
-                    }
-                    .buttonStyle(.bordered)
-                }
             }
         }
-        .padding()
     }
 
     private var shouldShowPasswordField: Bool {
         !hasSavedPassword || isReplacingPassword
     }
 
+}
+
+private struct CompactStatusLabel: View {
+    let state: RCONConnectionState
+
+    var body: some View {
+        Label(state.label, systemImage: "checkmark.circle.fill")
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(.green)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityElement(children: .combine)
+    }
 }
 
 private struct StatusBadge: View {
@@ -305,6 +374,8 @@ private struct TranscriptView: View {
     let entries: [ConsoleEntry]
     let gameKind: GameServerKind
 
+    private static let bottomID = "transcript-bottom"
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -322,19 +393,41 @@ private struct TranscriptView: View {
                         TranscriptRow(entry: entry, gameKind: gameKind)
                             .id(entry.id)
                     }
+
+                    Color.clear
+                        .frame(height: 1)
+                        .id(Self.bottomID)
                 }
                 .padding()
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .onChange(of: entries.last?.id) {
-                guard let lastID = entries.last?.id else {
+                guard entries.last != nil else {
                     return
                 }
 
-                withAnimation {
-                    proxy.scrollTo(lastID, anchor: .bottom)
-                }
+                scrollToBottom(with: proxy, animated: true)
             }
+            .onAppear {
+                scrollToBottom(with: proxy, animated: false)
+            }
+        }
+    }
+
+    private func scrollToBottom(with proxy: ScrollViewProxy, animated: Bool) {
+        let scroll = {
+            proxy.scrollTo(Self.bottomID, anchor: .bottom)
+        }
+
+        if animated {
+            withAnimation(.snappy(duration: 0.2), scroll)
+        } else {
+            scroll()
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            withAnimation(.snappy(duration: 0.2), scroll)
         }
     }
 }
@@ -430,15 +523,18 @@ private struct CommandInputView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            TextField("Command, e.g. \(placeholder)", text: $commandText)
+            TextField("Command", text: $commandText, prompt: Text(verbatim: "Command, e.g. \(placeholder)"))
+                .keyboardType(.asciiCapable)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .textContentType(.none)
+                .submitLabel(.send)
                 .textFieldStyle(.roundedBorder)
                 .focused(isFocused)
                 .disabled(!isEnabled)
-                .onSubmit(onSend)
+                .onSubmit(of: .text, submitCommand)
 
-            Button(action: onSend) {
+            Button(action: submitCommand) {
                 Label("Send", systemImage: "paperplane.fill")
             }
             .buttonStyle(.borderedProminent)
@@ -446,6 +542,15 @@ private struct CommandInputView: View {
         }
         .padding()
         .background(Color(uiColor: .systemBackground))
+    }
+
+    private func submitCommand() {
+        guard isEnabled,
+              !commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return
+        }
+
+        onSend()
     }
 }
 
