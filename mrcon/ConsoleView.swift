@@ -46,7 +46,7 @@ struct ConsoleView: View {
 
             Divider()
 
-            TranscriptView(entries: session.transcript)
+            TranscriptView(entries: session.transcript, gameKind: profile.gameKind)
 
             Divider()
 
@@ -306,6 +306,7 @@ private struct StatusBadge: View {
 
 private struct TranscriptView: View {
     let entries: [ConsoleEntry]
+    let gameKind: GameServerKind
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -321,7 +322,7 @@ private struct TranscriptView: View {
                     }
 
                     ForEach(entries) { entry in
-                        TranscriptRow(entry: entry)
+                        TranscriptRow(entry: entry, gameKind: gameKind)
                             .id(entry.id)
                     }
                 }
@@ -343,27 +344,53 @@ private struct TranscriptView: View {
 
 private struct TranscriptRow: View {
     let entry: ConsoleEntry
+    let gameKind: GameServerKind
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(entry.date, format: .dateTime.hour().minute().second())
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(metadataColor)
 
                 Text(prefix)
                     .font(.caption.weight(.semibold).monospaced())
                     .foregroundStyle(prefixColor)
             }
 
-            Text(entry.text)
-                .font(.system(.body, design: .monospaced))
+            outputText
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(10)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 8))
+        .background(rowBackground, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var outputText: some View {
+        if usesMinecraftFormatting {
+            Text(MinecraftLegacyFormatting.attributedString(from: entry.text))
+                .accessibilityLabel(MinecraftLegacyFormatting.plainText(from: entry.text))
+        } else {
+            Text(verbatim: entry.text)
+                .font(.system(.body, design: .monospaced))
+        }
+    }
+
+    private var usesMinecraftFormatting: Bool {
+        entry.kind == .response
+            && gameKind == .minecraftJava
+            && MinecraftLegacyFormatting.containsFormatting(in: entry.text)
+    }
+
+    private var metadataColor: Color {
+        usesMinecraftFormatting ? .white.opacity(0.64) : .secondary
+    }
+
+    private var rowBackground: Color {
+        usesMinecraftFormatting
+            ? Color(red: 0.08, green: 0.09, blue: 0.10)
+            : Color(uiColor: .secondarySystemGroupedBackground)
     }
 
     private var prefix: String {
@@ -380,7 +407,11 @@ private struct TranscriptRow: View {
     }
 
     private var prefixColor: Color {
-        switch entry.kind {
+        if usesMinecraftFormatting {
+            return .white.opacity(0.82)
+        }
+
+        return switch entry.kind {
         case .event:
             .secondary
         case .command:
