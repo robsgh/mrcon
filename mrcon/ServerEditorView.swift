@@ -58,9 +58,7 @@ struct ServerEditorView: View {
                 }
 
                 Section {
-                    SecureField(passwordFieldTitle, text: $password)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    PasswordEntryField(title: passwordFieldTitle, text: $password)
                 } header: {
                     Text("Password")
                 } footer: {

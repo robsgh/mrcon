@@ -199,11 +199,8 @@ private struct ConsoleHeaderView: View {
                 .accessibilityElement(children: .combine)
 
             if shouldShowPasswordField {
-                SecureField("RCON password", text: $passwordText)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                PasswordEntryField(title: "RCON password", text: $passwordText, onSubmit: onConnect)
                     .textFieldStyle(.roundedBorder)
-                    .onSubmit(onConnect)
             } else if hasSavedPassword {
                 HStack(spacing: 8) {
                     Label("Password saved", systemImage: "key.fill")
