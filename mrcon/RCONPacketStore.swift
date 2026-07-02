@@ -8,14 +8,30 @@ struct RCONPacketMatcher: Equatable {
     var requestIDs: Set<Int32>?
     var acceptsAuthFailure: Bool
 
-    static let any = RCONPacketMatcher(requestIDs: nil, acceptsAuthFailure: false)
+    static let any = RCONPacketMatcher(
+        requestIDs: nil,
+        acceptsAuthFailure: false
+    )
 
-    static func requestID(_ requestID: Int32, acceptsAuthFailure: Bool = false) -> RCONPacketMatcher {
-        RCONPacketMatcher(requestIDs: [requestID], acceptsAuthFailure: acceptsAuthFailure)
+    static func requestID(_ requestID: Int32, acceptsAuthFailure: Bool = false)
+        -> RCONPacketMatcher
+    {
+        RCONPacketMatcher(
+            requestIDs: [requestID],
+            acceptsAuthFailure: acceptsAuthFailure
+        )
     }
 
-    static func requestIDs(_ requestIDs: Set<Int32>, acceptsAuthFailure: Bool = false) -> RCONPacketMatcher {
-        RCONPacketMatcher(requestIDs: requestIDs, acceptsAuthFailure: acceptsAuthFailure)
+    static func requestIDs(
+        _ requestIDs: Set<Int32>,
+        acceptsAuthFailure: Bool = false
+    )
+        -> RCONPacketMatcher
+    {
+        RCONPacketMatcher(
+            requestIDs: requestIDs,
+            acceptsAuthFailure: acceptsAuthFailure
+        )
     }
 
     func accepts(_ packet: RCONPacket) -> Bool {

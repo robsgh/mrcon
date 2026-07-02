@@ -26,7 +26,9 @@ struct ServerEditorView: View {
         _name = State(initialValue: profile?.name ?? "")
         _host = State(initialValue: profile?.host ?? "")
         _gameKind = State(initialValue: profile?.gameKind ?? .minecraftJava)
-        _customPortText = State(initialValue: profile?.customPort.map(String.init) ?? "")
+        _customPortText = State(
+            initialValue: profile?.customPort.map(String.init) ?? ""
+        )
         _password = State(initialValue: "")
     }
 
@@ -58,7 +60,10 @@ struct ServerEditorView: View {
                 }
 
                 Section {
-                    PasswordEntryField(title: passwordFieldTitle, text: $password)
+                    PasswordEntryField(
+                        title: passwordFieldTitle,
+                        text: $password
+                    )
                 } header: {
                     Text("Password")
                 } footer: {
@@ -103,10 +108,12 @@ struct ServerEditorView: View {
 
     private var portFooter: String {
         if let defaultPort = gameKind.defaultPort {
-            return "Leave the port blank to use \(gameKind.displayName)'s default port, \(String(defaultPort))."
+            return
+                "Leave the port blank to use \(gameKind.displayName)'s default port, \(String(defaultPort))."
         }
 
-        return "Enter the RCON port configured for \(gameKind.displayName), such as the value passed with --rcon-port."
+        return
+            "Enter the RCON port configured for \(gameKind.displayName), such as the value passed with --rcon-port."
     }
 
     private func save() {
@@ -124,15 +131,20 @@ struct ServerEditorView: View {
         }
 
         let customPort: Int?
-        let trimmedPort = customPortText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedPort = customPortText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
         if trimmedPort.isEmpty {
             guard gameKind.defaultPort != nil else {
-                errorMessage = "Enter the RCON port configured for \(gameKind.displayName)."
+                errorMessage =
+                    "Enter the RCON port configured for \(gameKind.displayName)."
                 return
             }
 
             customPort = nil
-        } else if let parsedPort = Int(trimmedPort), (1...65_535).contains(parsedPort) {
+        } else if let parsedPort = Int(trimmedPort),
+            (1...65_535).contains(parsedPort)
+        {
             customPort = parsedPort
         } else {
             errorMessage = "Enter a port from 1 to 65535."
@@ -173,7 +185,8 @@ struct ServerEditorView: View {
 
     private func displayMessage(for error: Error) -> String {
         if let localizedError = error as? LocalizedError,
-           let description = localizedError.errorDescription {
+            let description = localizedError.errorDescription
+        {
             return description
         }
 

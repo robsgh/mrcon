@@ -20,7 +20,9 @@ enum MinecraftLegacyFormatting {
                 return
             }
 
-            segments.append(MinecraftFormattedSegment(text: buffer, style: style))
+            segments.append(
+                MinecraftFormattedSegment(text: buffer, style: style)
+            )
             buffer.removeAll(keepingCapacity: true)
         }
 
@@ -94,7 +96,8 @@ enum MinecraftLegacyFormatting {
 
         for segment in segments(from: text) {
             var attributedSegment = AttributedString(segment.text)
-            attributedSegment.foregroundColor = segment.style.color?.swiftUIColor
+            attributedSegment.foregroundColor =
+                segment.style.color?.swiftUIColor
             attributedSegment.font = segment.style.font
 
             if segment.style.isUnderlined {
@@ -126,7 +129,9 @@ enum MinecraftLegacyFormatting {
             }
 
             let code = String(text[codeIndex]).lowercased()
-            if MinecraftLegacyColor(code: code) != nil || "klmnor".contains(code) {
+            if MinecraftLegacyColor(code: code) != nil
+                || "klmnor".contains(code)
+            {
                 return true
             }
 
@@ -234,40 +239,41 @@ enum MinecraftLegacyColor: String, Equatable {
     }
 
     var swiftUIColor: Color {
-        let components: (red: Int, green: Int, blue: Int) = switch self {
-        case .black:
-            (0, 0, 0)
-        case .darkBlue:
-            (0, 0, 170)
-        case .darkGreen:
-            (0, 170, 0)
-        case .darkAqua:
-            (0, 170, 170)
-        case .darkRed:
-            (170, 0, 0)
-        case .darkPurple:
-            (170, 0, 170)
-        case .gold:
-            (255, 170, 0)
-        case .gray:
-            (170, 170, 170)
-        case .darkGray:
-            (85, 85, 85)
-        case .blue:
-            (85, 85, 255)
-        case .green:
-            (85, 255, 85)
-        case .aqua:
-            (85, 255, 255)
-        case .red:
-            (255, 85, 85)
-        case .lightPurple:
-            (255, 85, 255)
-        case .yellow:
-            (255, 255, 85)
-        case .white:
-            (255, 255, 255)
-        }
+        let components: (red: Int, green: Int, blue: Int) =
+            switch self {
+            case .black:
+                (0, 0, 0)
+            case .darkBlue:
+                (0, 0, 170)
+            case .darkGreen:
+                (0, 170, 0)
+            case .darkAqua:
+                (0, 170, 170)
+            case .darkRed:
+                (170, 0, 0)
+            case .darkPurple:
+                (170, 0, 170)
+            case .gold:
+                (255, 170, 0)
+            case .gray:
+                (170, 170, 170)
+            case .darkGray:
+                (85, 85, 85)
+            case .blue:
+                (85, 85, 255)
+            case .green:
+                (85, 255, 85)
+            case .aqua:
+                (85, 255, 255)
+            case .red:
+                (255, 85, 85)
+            case .lightPurple:
+                (255, 85, 255)
+            case .yellow:
+                (255, 255, 85)
+            case .white:
+                (255, 255, 255)
+            }
 
         return Color(
             red: Double(components.red) / 255.0,

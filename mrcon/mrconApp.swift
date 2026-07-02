@@ -5,19 +5,25 @@
 //  Created by Rob Schmidt on 7/1/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 @main
 struct mrconApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            ServerProfile.self,
+            ServerProfile.self
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: false
+        )
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer(
+                for: schema,
+                configurations: [modelConfiguration]
+            )
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

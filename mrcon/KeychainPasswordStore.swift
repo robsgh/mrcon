@@ -45,7 +45,8 @@ struct KeychainPasswordStore {
 
         var query = baseQuery(for: profileID)
         query[kSecValueData as String] = Data(password.utf8)
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        query[kSecAttrAccessible as String] =
+            kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
 
         let status = SecItemAdd(query as CFDictionary, nil)
         guard status == errSecSuccess else {
@@ -64,7 +65,7 @@ struct KeychainPasswordStore {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: profileID.uuidString
+            kSecAttrAccount as String: profileID.uuidString,
         ]
     }
 }

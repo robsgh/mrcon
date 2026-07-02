@@ -60,10 +60,14 @@ struct RCONPacket: Equatable {
         while buffer.count >= 4 {
             let packetLength = Int(buffer.int32LittleEndian(at: 0))
             guard packetLength >= 10 else {
-                throw RCONError.malformedPacket("Packet length \(packetLength) is too short.")
+                throw RCONError.malformedPacket(
+                    "Packet length \(packetLength) is too short."
+                )
             }
             guard packetLength <= 4_096 else {
-                throw RCONError.malformedPacket("Packet length \(packetLength) exceeds the supported limit.")
+                throw RCONError.malformedPacket(
+                    "Packet length \(packetLength) exceeds the supported limit."
+                )
             }
 
             let totalLength = packetLength + 4
@@ -71,16 +75,24 @@ struct RCONPacket: Equatable {
                 break
             }
 
-            guard buffer[totalLength - 2] == 0, buffer[totalLength - 1] == 0 else {
-                throw RCONError.malformedPacket("Packet is missing null terminators.")
+            guard buffer[totalLength - 2] == 0, buffer[totalLength - 1] == 0
+            else {
+                throw RCONError.malformedPacket(
+                    "Packet is missing null terminators."
+                )
             }
 
             let requestID = buffer.int32LittleEndian(at: 4)
             let type = buffer.int32LittleEndian(at: 8)
             let bodyStart = 12
             let bodyEnd = totalLength - 2
-            let body = String(decoding: buffer[bodyStart..<bodyEnd], as: UTF8.self)
-            packets.append(RCONPacket(requestID: requestID, type: type, body: body))
+            let body = String(
+                decoding: buffer[bodyStart..<bodyEnd],
+                as: UTF8.self
+            )
+            packets.append(
+                RCONPacket(requestID: requestID, type: type, body: body)
+            )
             buffer.removeSubrange(0..<totalLength)
         }
 
@@ -98,7 +110,8 @@ extension Data {
 
     func int32LittleEndian(at offset: Int) -> Int32 {
         precondition(offset + 4 <= count)
-        let value = UInt32(self[offset])
+        let value =
+            UInt32(self[offset])
             | UInt32(self[offset + 1]) << 8
             | UInt32(self[offset + 2]) << 16
             | UInt32(self[offset + 3]) << 24

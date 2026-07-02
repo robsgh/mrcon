@@ -89,7 +89,11 @@ final class RCONSession {
         activeConnectionAttemptID = attemptID
 
         await withTaskCancellationHandler {
-            await performConnect(profile: profile, password: password, attemptID: attemptID)
+            await performConnect(
+                profile: profile,
+                password: password,
+                attemptID: attemptID
+            )
         } onCancel: {
             Task { @MainActor in
                 self.cancelConnectionAttempt(attemptID)
@@ -97,9 +101,14 @@ final class RCONSession {
         }
     }
 
-    private func performConnect(profile: ServerProfile, password: String, attemptID: UUID) async {
+    private func performConnect(
+        profile: ServerProfile,
+        password: String,
+        attemptID: UUID
+    ) async {
         guard let port = profile.port else {
-            let message = "Enter the RCON port configured for \(profile.gameKind.displayName)."
+            let message =
+                "Enter the RCON port configured for \(profile.gameKind.displayName)."
             state = .failed(message)
             append(.error, message)
             activeConnectionAttemptID = nil
@@ -140,8 +149,11 @@ final class RCONSession {
     }
 
     func sendCommand(_ command: String) async {
-        let trimmedCommand = command.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard state.isConnected, !trimmedCommand.isEmpty, !isSendingCommand else {
+        let trimmedCommand = command.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
+        guard state.isConnected, !trimmedCommand.isEmpty, !isSendingCommand
+        else {
             return
         }
 
@@ -225,7 +237,8 @@ final class RCONSession {
 
     private func displayMessage(for error: Error) -> String {
         if let localizedError = error as? LocalizedError,
-           let description = localizedError.errorDescription {
+            let description = localizedError.errorDescription
+        {
             return description
         }
 

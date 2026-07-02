@@ -5,8 +5,8 @@
 //  Created by Rob Schmidt on 7/1/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -28,7 +28,11 @@ struct ContentView: View {
                     ServerProfileRow(profile: profile)
                         .tag(profile.id)
                         .swipeActions(edge: .trailing) {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
+                            Button(
+                                "Delete",
+                                systemImage: "trash",
+                                role: .destructive
+                            ) {
                                 delete(profile)
                             }
 
@@ -42,7 +46,11 @@ struct ContentView: View {
                                 profileToEdit = profile
                             }
 
-                            Button("Delete", systemImage: "trash", role: .destructive) {
+                            Button(
+                                "Delete",
+                                systemImage: "trash",
+                                role: .destructive
+                            ) {
                                 delete(profile)
                             }
                         }
@@ -89,7 +97,8 @@ struct ContentView: View {
         .sheet(item: $profileToEdit) { profile in
             ServerEditorView(profile: profile)
         }
-        .alert("Could Not Delete Server", isPresented: $isShowingDeletionError) {
+        .alert("Could Not Delete Server", isPresented: $isShowingDeletionError)
+        {
         } message: {
             Text(deletionErrorMessage)
         }
@@ -119,7 +128,8 @@ struct ContentView: View {
         do {
             try passwordStore.deletePassword(for: profile.id)
         } catch {
-            deletionErrorMessage = "The saved password could not be removed, so the server was not deleted. \(displayMessage(for: error))"
+            deletionErrorMessage =
+                "The saved password could not be removed, so the server was not deleted. \(displayMessage(for: error))"
             isShowingDeletionError = true
             return
         }
@@ -135,7 +145,8 @@ struct ContentView: View {
 
     private func displayMessage(for error: Error) -> String {
         if let localizedError = error as? LocalizedError,
-           let description = localizedError.errorDescription {
+            let description = localizedError.errorDescription
+        {
             return description
         }
 

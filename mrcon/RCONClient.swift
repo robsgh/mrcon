@@ -31,16 +31,22 @@ final class RCONClient {
 
     func connect(host: String, port: Int) async throws {
         guard (1...65_535).contains(port),
-              let networkPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
+            let networkPort = NWEndpoint.Port(rawValue: UInt16(port))
+        else {
             throw RCONError.invalidPort
         }
 
         disconnect()
 
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: networkPort, using: .tcp)
+        let connection = NWConnection(
+            host: NWEndpoint.Host(host),
+            port: networkPort,
+            using: .tcp
+        )
         self.connection = connection
 
-        let _: Void = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        let _: Void = try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Void, Error>) in
             var didResume = false
 
             connection.stateUpdateHandler = { state in
@@ -52,11 +58,16 @@ final class RCONClient {
                     guard !didResume else {
                         if case .failed(let error) = state {
                             self.closeConnection(
-                                with: RCONError.connectionFailed(error.localizedDescription),
+                                with: RCONError.connectionFailed(
+                                    error.localizedDescription
+                                ),
                                 notify: true
                             )
                         } else if case .cancelled = state {
-                            self.closeConnection(with: RCONError.disconnected, notify: true)
+                            self.closeConnection(
+                                with: RCONError.disconnected,
+                                notify: true
+                            )
                         }
                         return
                     }
@@ -69,7 +80,11 @@ final class RCONClient {
                     case .failed(let error):
                         didResume = true
                         self.connection = nil
-                        continuation.resume(throwing: RCONError.connectionFailed(error.localizedDescription))
+                        continuation.resume(
+                            throwing: RCONError.connectionFailed(
+                                error.localizedDescription
+                            )
+                        )
                     case .cancelled:
                         didResume = true
                         self.connection = nil
@@ -97,7 +112,9 @@ final class RCONClient {
                 throw RCONError.authenticationFailed
             }
 
-            if packet.requestID == requestID, packet.type == RCONPacketType.authResponse.rawValue {
+            if packet.requestID == requestID,
+                packet.type == RCONPacketType.authResponse.rawValue
+            {
                 return
             }
         }
@@ -111,8 +128,12 @@ final class RCONClient {
 
         while true {
             do {
-                let timeout: UInt64 = responses.isEmpty ? 5_000_000_000 : 500_000_000
-                let packet = try await nextPacket(matching: matcher, timeoutNanoseconds: timeout)
+                let timeout: UInt64 =
+                    responses.isEmpty ? 5_000_000_000 : 500_000_000
+                let packet = try await nextPacket(
+                    matching: matcher,
+                    timeoutNanoseconds: timeout
+                )
 
                 if packet.requestID == terminatorID {
                     ignoredRequestIDs.insert(terminatorID)
@@ -130,7 +151,8 @@ final class RCONClient {
             }
         }
 
-        return responses
+        return
+            responses
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
     }
@@ -139,29 +161,44 @@ final class RCONClient {
         closeConnection(with: RCONError.disconnected, notify: false)
     }
 
-    private func send(type: RCONPacketType, body: String) async throws -> Int32 {
+    private func send(type: RCONPacketType, body: String) async throws -> Int32
+    {
         guard let connection else {
             throw RCONError.notConnected
         }
 
         let requestID = nextRequestID
         nextRequestID += 1
-        let data = RCONPacket(requestID: requestID, type: type, body: body).encoded()
+        let data = RCONPacket(requestID: requestID, type: type, body: body)
+            .encoded()
 
-        let _: Void = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            connection.send(content: data, completion: .contentProcessed { error in
-                if let error {
-                    continuation.resume(throwing: RCONError.connectionFailed(error.localizedDescription))
-                } else {
-                    continuation.resume()
+        let _: Void = try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Void, Error>) in
+            connection.send(
+                content: data,
+                completion: .contentProcessed { error in
+                    if let error {
+                        continuation.resume(
+                            throwing: RCONError.connectionFailed(
+                                error.localizedDescription
+                            )
+                        )
+                    } else {
+                        continuation.resume()
+                    }
                 }
-            })
+            )
         }
 
         return requestID
     }
 
-    private func nextPacket(matching matcher: RCONPacketMatcher, timeoutNanoseconds: UInt64) async throws -> RCONPacket {
+    private func nextPacket(
+        matching matcher: RCONPacketMatcher,
+        timeoutNanoseconds: UInt64
+    )
+        async throws -> RCONPacket
+    {
         if let packet = packetStore.next(matching: matcher) {
             return packet
         }
@@ -178,12 +215,14 @@ final class RCONClient {
                 self?.timeoutWaiter(waiterID)
             }
 
-            waiters.append(PacketWaiter(
-                id: waiterID,
-                matcher: matcher,
-                continuation: continuation,
-                timeoutTask: timeoutTask
-            ))
+            waiters.append(
+                PacketWaiter(
+                    id: waiterID,
+                    matcher: matcher,
+                    continuation: continuation,
+                    timeoutTask: timeoutTask
+                )
+            )
         }
     }
 
@@ -202,7 +241,11 @@ final class RCONClient {
             return
         }
 
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) {
+            data,
+            _,
+            isComplete,
+            error in
             Task { @MainActor in
                 guard self.connection === connection else {
                     return
@@ -210,7 +253,9 @@ final class RCONClient {
 
                 if let error {
                     self.closeConnection(
-                        with: RCONError.connectionFailed(error.localizedDescription),
+                        with: RCONError.connectionFailed(
+                            error.localizedDescription
+                        ),
                         notify: true
                     )
                     return
@@ -219,7 +264,9 @@ final class RCONClient {
                 if let data, !data.isEmpty {
                     self.receiveBuffer.append(data)
                     do {
-                        let packets = try RCONPacket.parsePackets(from: &self.receiveBuffer)
+                        let packets = try RCONPacket.parsePackets(
+                            from: &self.receiveBuffer
+                        )
                         for packet in packets {
                             self.deliver(packet)
                         }
@@ -230,7 +277,10 @@ final class RCONClient {
                 }
 
                 if isComplete {
-                    self.closeConnection(with: RCONError.disconnected, notify: true)
+                    self.closeConnection(
+                        with: RCONError.disconnected,
+                        notify: true
+                    )
                     return
                 }
 
@@ -244,7 +294,10 @@ final class RCONClient {
             return
         }
 
-        guard let index = waiters.firstIndex(where: { $0.matcher.accepts(packet) }) else {
+        guard
+            let index = waiters.firstIndex(where: { $0.matcher.accepts(packet) }
+            )
+        else {
             packetStore.append(packet)
             return
         }

@@ -45,14 +45,18 @@ struct ConsoleView: View {
 
             Divider()
 
-            TranscriptView(entries: session.transcript, gameKind: profile.gameKind)
+            TranscriptView(
+                entries: session.transcript,
+                gameKind: profile.gameKind
+            )
 
             Divider()
 
             CommandInputView(
                 commandText: $commandText,
                 placeholder: profile.gameKind.commandPlaceholder,
-                isEnabled: session.state.isConnected && !session.isSendingCommand,
+                isEnabled: session.state.isConnected
+                    && !session.isSendingCommand,
                 isFocused: $isCommandFieldFocused,
                 onSend: sendCommand
             )
@@ -96,10 +100,14 @@ struct ConsoleView: View {
         do {
             let password: String
 
-            if hasSavedPassword, !isReplacingPassword, let savedPassword = try passwordStore.password(for: profile.id) {
+            if hasSavedPassword, !isReplacingPassword,
+                let savedPassword = try passwordStore.password(for: profile.id)
+            {
                 password = savedPassword
             } else {
-                let enteredPassword = passwordText.trimmingCharacters(in: .whitespacesAndNewlines)
+                let enteredPassword = passwordText.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
                 guard !enteredPassword.isEmpty else {
                     passwordError = "Enter the RCON password."
                     return
@@ -134,7 +142,9 @@ struct ConsoleView: View {
     }
 
     private func sendCommand() {
-        let command = commandText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let command = commandText.trimmingCharacters(
+            in: .whitespacesAndNewlines
+        )
         guard !command.isEmpty else {
             return
         }
@@ -147,7 +157,8 @@ struct ConsoleView: View {
 
     private func refreshPasswordState() {
         do {
-            hasSavedPassword = try passwordStore.password(for: profile.id) != nil
+            hasSavedPassword =
+                try passwordStore.password(for: profile.id) != nil
             passwordError = nil
         } catch {
             hasSavedPassword = false
@@ -157,7 +168,8 @@ struct ConsoleView: View {
 
     private func displayMessage(for error: Error) -> String {
         if let localizedError = error as? LocalizedError,
-           let description = localizedError.errorDescription {
+            let description = localizedError.errorDescription
+        {
             return description
         }
 
@@ -205,8 +217,8 @@ private struct ConsoleHeaderView: View {
             .clipped()
 
             CompactStatusLabel(state: state)
-            .fixedSize(horizontal: true, vertical: false)
-            .layoutPriority(2)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(2)
         }
         .frame(minHeight: 36)
         .accessibilityElement(children: .contain)
@@ -256,14 +268,21 @@ private struct ConsoleHeaderView: View {
 
     private var expandedConnectionControls: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("RCON sends credentials and commands as plaintext. Use a trusted network, VPN, or tunnel.", systemImage: "lock.slash")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .accessibilityElement(children: .combine)
+            Label(
+                "RCON sends credentials and commands as plaintext. Use a trusted network, VPN, or tunnel.",
+                systemImage: "lock.slash"
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
 
             if shouldShowPasswordField {
-                PasswordEntryField(title: "RCON password", text: $passwordText, onSubmit: onConnect)
-                    .textFieldStyle(.roundedBorder)
+                PasswordEntryField(
+                    title: "RCON password",
+                    text: $passwordText,
+                    onSubmit: onConnect
+                )
+                .textFieldStyle(.roundedBorder)
             } else if hasSavedPassword {
                 HStack(spacing: 8) {
                     Label("Password saved", systemImage: "key.fill")
@@ -284,7 +303,10 @@ private struct ConsoleHeaderView: View {
 
             HStack {
                 Button(action: onConnect) {
-                    Label(state.canConnect ? "Connect" : state.label, systemImage: "bolt.horizontal")
+                    Label(
+                        state.canConnect ? "Connect" : state.label,
+                        systemImage: "bolt.horizontal"
+                    )
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!state.canConnect)
@@ -382,9 +404,14 @@ private struct TranscriptView: View {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     if entries.isEmpty {
                         ContentUnavailableView {
-                            Label("No Transcript", systemImage: "text.alignleft")
+                            Label(
+                                "No Transcript",
+                                systemImage: "text.alignleft"
+                            )
                         } description: {
-                            Text("Connect and send a command to see RCON output.")
+                            Text(
+                                "Connect and send a command to see RCON output."
+                            )
                         }
                         .frame(maxWidth: .infinity, minHeight: 240)
                     }
@@ -460,7 +487,9 @@ private struct TranscriptRow: View {
     @ViewBuilder private var outputText: some View {
         if usesMinecraftFormatting {
             Text(MinecraftLegacyFormatting.attributedString(from: entry.text))
-                .accessibilityLabel(MinecraftLegacyFormatting.plainText(from: entry.text))
+                .accessibilityLabel(
+                    MinecraftLegacyFormatting.plainText(from: entry.text)
+                )
         } else {
             Text(verbatim: entry.text)
                 .font(.system(.body, design: .monospaced))
@@ -523,22 +552,31 @@ private struct CommandInputView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            TextField("Command", text: $commandText, prompt: Text(verbatim: "Command, e.g. \(placeholder)"))
-                .keyboardType(.asciiCapable)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .textContentType(.none)
-                .submitLabel(.send)
-                .textFieldStyle(.roundedBorder)
-                .focused(isFocused)
-                .disabled(!isEnabled)
-                .onSubmit(of: .text, submitCommand)
+            TextField(
+                "Command",
+                text: $commandText,
+                prompt: Text(verbatim: "Command, e.g. \(placeholder)")
+            )
+            .keyboardType(.asciiCapable)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .textContentType(.none)
+            .submitLabel(.send)
+            .textFieldStyle(.roundedBorder)
+            .focused(isFocused)
+            .disabled(!isEnabled)
+            .onSubmit(of: .text, submitCommand)
 
             Button(action: submitCommand) {
                 Label("Send", systemImage: "paperplane.fill")
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!isEnabled || commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(
+                !isEnabled
+                    || commandText.trimmingCharacters(
+                        in: .whitespacesAndNewlines
+                    ).isEmpty
+            )
         }
         .padding()
         .background(Color(uiColor: .systemBackground))
@@ -546,7 +584,8 @@ private struct CommandInputView: View {
 
     private func submitCommand() {
         guard isEnabled,
-              !commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            !commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else {
             return
         }
 
@@ -555,6 +594,10 @@ private struct CommandInputView: View {
 }
 
 #Preview {
-    let profile = ServerProfile(name: "Local Minecraft", host: "127.0.0.1", gameKind: .minecraftJava)
+    let profile = ServerProfile(
+        name: "Local Minecraft",
+        host: "127.0.0.1",
+        gameKind: .minecraftJava
+    )
     ConsoleView(profile: profile, session: RCONSession())
 }

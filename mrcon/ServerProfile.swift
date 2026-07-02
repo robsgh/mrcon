@@ -7,7 +7,9 @@
 import Foundation
 import SwiftData
 
-enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable, Identifiable {
+enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable,
+    Identifiable
+{
     case minecraftJava
     case source
     case factorio
