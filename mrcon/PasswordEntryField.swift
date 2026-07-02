@@ -39,7 +39,7 @@ struct PasswordEntryField: View {
                     .labelStyle(.iconOnly)
             }
             .buttonStyle(.borderless)
-            .frame(width: 32, height: 32)
+            .frame(width: 44, height: 44)
             .accessibilityLabel(buttonTitle)
         }
     }
