@@ -72,10 +72,12 @@ final class RCONSession {
 
     init() {
         self.client = RCONClient()
+        configureClientCallbacks()
     }
 
     init(client: RCONClient) {
         self.client = client
+        configureClientCallbacks()
     }
 
     func connect(profile: ServerProfile, password: String) async {
@@ -150,8 +152,10 @@ final class RCONSession {
             let response = try await client.sendCommand(trimmedCommand)
             append(.response, response.isEmpty ? "(no response)" : response)
         } catch {
-            let message = displayMessage(for: error)
-            append(.error, message)
+            if state.isConnected {
+                let message = displayMessage(for: error)
+                append(.error, message)
+            }
         }
 
         isSendingCommand = false
@@ -175,6 +179,31 @@ final class RCONSession {
 
     private func append(_ kind: ConsoleEntry.Kind, _ text: String) {
         transcript.append(ConsoleEntry(date: Date(), kind: kind, text: text))
+    }
+
+    private func configureClientCallbacks() {
+        client.onConnectionClosed = { [weak self] error in
+            self?.handleConnectionClosed(error)
+        }
+    }
+
+    private func handleConnectionClosed(_ error: Error) {
+        guard state != .disconnected else {
+            return
+        }
+
+        activeConnectionAttemptID = nil
+        isSendingCommand = false
+
+        if case RCONError.disconnected = error {
+            state = .disconnected
+            append(.event, "Connection closed.")
+            return
+        }
+
+        let message = displayMessage(for: error)
+        state = .failed(message)
+        append(.error, message)
     }
 
     private func isActiveConnectionAttempt(_ attemptID: UUID) -> Bool {

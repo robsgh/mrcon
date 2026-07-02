@@ -23,6 +23,8 @@ final class RCONClient {
     private var ignoredRequestIDs: Set<Int32> = []
     private var nextRequestID: Int32 = 1
 
+    var onConnectionClosed: (@MainActor (Error) -> Void)?
+
     var isConnected: Bool {
         connection != nil
     }
@@ -43,13 +45,18 @@ final class RCONClient {
 
             connection.stateUpdateHandler = { state in
                 Task { @MainActor in
+                    guard self.connection === connection else {
+                        return
+                    }
+
                     guard !didResume else {
                         if case .failed(let error) = state {
-                            self.connection = nil
-                            self.failOutstandingWaiters(RCONError.connectionFailed(error.localizedDescription))
+                            self.closeConnection(
+                                with: RCONError.connectionFailed(error.localizedDescription),
+                                notify: true
+                            )
                         } else if case .cancelled = state {
-                            self.connection = nil
-                            self.failOutstandingWaiters(RCONError.disconnected)
+                            self.closeConnection(with: RCONError.disconnected, notify: true)
                         }
                         return
                     }
@@ -129,13 +136,7 @@ final class RCONClient {
     }
 
     func disconnect() {
-        connection?.stateUpdateHandler = nil
-        connection?.cancel()
-        connection = nil
-        receiveBuffer.removeAll()
-        packetStore.removeAll()
-        ignoredRequestIDs.removeAll()
-        failOutstandingWaiters(RCONError.disconnected)
+        closeConnection(with: RCONError.disconnected, notify: false)
     }
 
     private func send(type: RCONPacketType, body: String) async throws -> Int32 {
@@ -203,9 +204,15 @@ final class RCONClient {
 
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { data, _, isComplete, error in
             Task { @MainActor in
+                guard self.connection === connection else {
+                    return
+                }
+
                 if let error {
-                    self.connection = nil
-                    self.failOutstandingWaiters(RCONError.connectionFailed(error.localizedDescription))
+                    self.closeConnection(
+                        with: RCONError.connectionFailed(error.localizedDescription),
+                        notify: true
+                    )
                     return
                 }
 
@@ -217,15 +224,13 @@ final class RCONClient {
                             self.deliver(packet)
                         }
                     } catch {
-                        self.failOutstandingWaiters(error)
-                        self.disconnect()
+                        self.closeConnection(with: error, notify: true)
                         return
                     }
                 }
 
                 if isComplete {
-                    self.failOutstandingWaiters(RCONError.disconnected)
-                    self.connection = nil
+                    self.closeConnection(with: RCONError.disconnected, notify: true)
                     return
                 }
 
@@ -247,6 +252,20 @@ final class RCONClient {
         let waiter = waiters.remove(at: index)
         waiter.timeoutTask.cancel()
         waiter.continuation.resume(returning: packet)
+    }
+
+    private func closeConnection(with error: Error, notify: Bool) {
+        connection?.stateUpdateHandler = nil
+        connection?.cancel()
+        connection = nil
+        receiveBuffer.removeAll()
+        packetStore.removeAll()
+        ignoredRequestIDs.removeAll()
+        failOutstandingWaiters(error)
+
+        if notify {
+            onConnectionClosed?(error)
+        }
     }
 
     private func failOutstandingWaiters(_ error: Error) {
