@@ -10,52 +10,160 @@ import SwiftData
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @Query(sort: \ServerProfile.name) private var profiles: [ServerProfile]
+
+    @State private var selectedProfileID: UUID?
+    @State private var isAddingServer = false
+    @State private var profileToEdit: ServerProfile?
+    @State private var session = RCONSession()
+    @State private var isShowingDeletionError = false
+    @State private var deletionErrorMessage = ""
+
+    private let passwordStore = KeychainPasswordStore()
 
     var body: some View {
         NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
+            List(selection: $selectedProfileID) {
+                ForEach(profiles) { profile in
+                    ServerProfileRow(profile: profile)
+                        .tag(profile.id)
+                        .swipeActions(edge: .trailing) {
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                delete(profile)
+                            }
+
+                            Button("Edit", systemImage: "pencil") {
+                                profileToEdit = profile
+                            }
+                            .tint(.blue)
+                        }
+                        .contextMenu {
+                            Button("Edit", systemImage: "pencil") {
+                                profileToEdit = profile
+                            }
+
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                delete(profile)
+                            }
+                        }
+                }
+                .onDelete(perform: deleteProfiles)
+
+                if profiles.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Servers", systemImage: "server.rack")
+                    } description: {
+                        Text("Add a Minecraft or Source RCON profile.")
                     }
                 }
-                .onDelete(perform: deleteItems)
             }
+            .navigationTitle("Servers")
             .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     EditButton()
                 }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isAddingServer = true
+                    } label: {
+                        Label("Add Server", systemImage: "plus")
                     }
                 }
             }
         } detail: {
-            Text("Select an item")
-        }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            if let selectedProfile {
+                ConsoleView(profile: selectedProfile, session: session)
+                    .id(selectedProfile.connectionIdentity)
+            } else {
+                ContentUnavailableView {
+                    Label("Select a Server", systemImage: "terminal")
+                } description: {
+                    Text("Choose a saved profile or add a new one.")
+                }
             }
         }
+        .sheet(isPresented: $isAddingServer) {
+            ServerEditorView(profile: nil)
+        }
+        .sheet(item: $profileToEdit) { profile in
+            ServerEditorView(profile: profile)
+        }
+        .alert("Could Not Delete Server", isPresented: $isShowingDeletionError) {
+        } message: {
+            Text(deletionErrorMessage)
+        }
+        .onChange(of: selectedProfile?.connectionIdentity) {
+            session.disconnect()
+            session.clearTranscript()
+        }
+    }
+
+    private var selectedProfile: ServerProfile? {
+        guard let selectedProfileID else {
+            return nil
+        }
+
+        return profiles.first { $0.id == selectedProfileID }
+    }
+
+    private func deleteProfiles(offsets: IndexSet) {
+        withAnimation {
+            for index in offsets {
+                delete(profiles[index])
+            }
+        }
+    }
+
+    private func delete(_ profile: ServerProfile) {
+        do {
+            try passwordStore.deletePassword(for: profile.id)
+        } catch {
+            deletionErrorMessage = "The saved password could not be removed, so the server was not deleted. \(displayMessage(for: error))"
+            isShowingDeletionError = true
+            return
+        }
+
+        if selectedProfileID == profile.id {
+            session.disconnect()
+            session.clearTranscript()
+            selectedProfileID = nil
+        }
+
+        modelContext.delete(profile)
+    }
+
+    private func displayMessage(for error: Error) -> String {
+        if let localizedError = error as? LocalizedError,
+           let description = localizedError.errorDescription {
+            return description
+        }
+
+        return error.localizedDescription
+    }
+}
+
+private struct ServerProfileRow: View {
+    let profile: ServerProfile
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(profile.name)
+                .font(.headline)
+
+            Text(verbatim: "\(profile.host):\(profile.port)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Text(profile.gameKind.displayName)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+        .modelContainer(for: ServerProfile.self, inMemory: true)
 }
