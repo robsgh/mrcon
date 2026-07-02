@@ -54,7 +54,7 @@ struct ServerEditorView: View {
                 } header: {
                     Text("Server")
                 } footer: {
-                    Text("Leave the port blank to use \(gameKind.displayName)'s default port, \(gameKind.defaultPort).")
+                    Text("Leave the port blank to use \(gameKind.displayName)'s default port, \(String(gameKind.defaultPort)).")
                 }
 
                 Section {
