@@ -47,14 +47,14 @@ struct ServerEditorView: View {
                             Text(kind.displayName).tag(kind)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
 
                     TextField("Custom port", text: $customPortText)
                         .keyboardType(.numberPad)
                 } header: {
                     Text("Server")
                 } footer: {
-                    Text("Leave the port blank to use \(gameKind.displayName)'s default port, \(String(gameKind.defaultPort)).")
+                    Text(portFooter)
                 }
 
                 Section {
@@ -101,6 +101,14 @@ struct ServerEditorView: View {
             : "Leave blank to keep the saved password."
     }
 
+    private var portFooter: String {
+        if let defaultPort = gameKind.defaultPort {
+            return "Leave the port blank to use \(gameKind.displayName)'s default port, \(String(defaultPort))."
+        }
+
+        return "Enter the RCON port configured for \(gameKind.displayName), such as the value passed with --rcon-port."
+    }
+
     private func save() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -118,6 +126,11 @@ struct ServerEditorView: View {
         let customPort: Int?
         let trimmedPort = customPortText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedPort.isEmpty {
+            guard gameKind.defaultPort != nil else {
+                errorMessage = "Enter the RCON port configured for \(gameKind.displayName)."
+                return
+            }
+
             customPort = nil
         } else if let parsedPort = Int(trimmedPort), (1...65_535).contains(parsedPort) {
             customPort = parsedPort

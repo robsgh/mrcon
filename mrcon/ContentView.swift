@@ -53,7 +53,7 @@ struct ContentView: View {
                     ContentUnavailableView {
                         Label("No Servers", systemImage: "server.rack")
                     } description: {
-                        Text("Add a Minecraft or Source RCON profile.")
+                        Text("Add an RCON profile.")
                     }
                 }
             }
@@ -151,7 +151,7 @@ private struct ServerProfileRow: View {
             Text(profile.name)
                 .font(.headline)
 
-            Text(verbatim: "\(profile.host):\(profile.port)")
+            Text(verbatim: profile.hostAndPortDisplay)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
 

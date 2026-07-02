@@ -25,4 +25,16 @@ struct ServerProfileTests {
 
         #expect(profile.port == 12_345)
     }
+
+    @Test func factorioDoesNotUseImplicitDefaultRCONPort() {
+        let profile = ServerProfile(name: "Factorio", host: "example.com", gameKind: .factorio)
+
+        #expect(profile.port == nil)
+    }
+
+    @Test func factorioUsesCustomRCONPort() {
+        let profile = ServerProfile(name: "Factorio", host: "example.com", gameKind: .factorio, customPort: 34_197)
+
+        #expect(profile.port == 34_197)
+    }
 }

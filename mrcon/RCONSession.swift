@@ -96,11 +96,19 @@ final class RCONSession {
     }
 
     private func performConnect(profile: ServerProfile, password: String, attemptID: UUID) async {
+        guard let port = profile.port else {
+            let message = "Enter the RCON port configured for \(profile.gameKind.displayName)."
+            state = .failed(message)
+            append(.error, message)
+            activeConnectionAttemptID = nil
+            return
+        }
+
         state = .connecting
-        append(.event, "Connecting to \(profile.host):\(String(profile.port))...")
+        append(.event, "Connecting to \(profile.host):\(String(port))...")
 
         do {
-            try await client.connect(host: profile.host, port: profile.port)
+            try await client.connect(host: profile.host, port: port)
             guard isActiveConnectionAttempt(attemptID) else {
                 client.disconnect()
                 return

@@ -10,6 +10,7 @@ import SwiftData
 enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable, Identifiable {
     case minecraftJava
     case source
+    case factorio
 
     var id: String { rawValue }
 
@@ -19,15 +20,19 @@ enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable, Identif
             "Minecraft Java"
         case .source:
             "Source"
+        case .factorio:
+            "Factorio"
         }
     }
 
-    var defaultPort: Int {
+    var defaultPort: Int? {
         switch self {
         case .minecraftJava:
             25575
         case .source:
             27015
+        case .factorio:
+            nil
         }
     }
 
@@ -37,6 +42,8 @@ enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable, Identif
             "list"
         case .source:
             "status"
+        case .factorio:
+            "/help"
         }
     }
 }
@@ -44,7 +51,7 @@ enum GameServerKind: String, CaseIterable, Codable, Equatable, Hashable, Identif
 struct ServerProfileConnectionIdentity: Hashable {
     var profileID: UUID
     var host: String
-    var port: Int
+    var port: Int?
     var gameKind: GameServerKind
 }
 
@@ -84,8 +91,16 @@ final class ServerProfile: Identifiable {
         }
     }
 
-    var port: Int {
+    var port: Int? {
         customPort ?? gameKind.defaultPort
+    }
+
+    var hostAndPortDisplay: String {
+        guard let port else {
+            return "\(host):port not set"
+        }
+
+        return "\(host):\(port)"
     }
 
     var connectionIdentity: ServerProfileConnectionIdentity {

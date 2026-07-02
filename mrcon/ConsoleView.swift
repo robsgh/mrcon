@@ -180,7 +180,7 @@ private struct ConsoleHeaderView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: "\(profile.host):\(profile.port)")
+                    Text(verbatim: profile.hostAndPortDisplay)
                         .font(.headline)
 
                     Text(profile.gameKind.displayName)
